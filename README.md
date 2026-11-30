@@ -12,5 +12,5 @@
 回應內容會有 `▶️ 播放演示` 的文字，會渲染成可點選播放黑板教學動畫的功能
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ss-vip/bing-auto-search/refs/heads/main/.github/assets/screenshot.png">
+  <img src="https://raw.githubusercontent.com/ss-vip/google-search-chat-plugin/refs/heads/main/.github/assets/screenshot.png">
 </p>

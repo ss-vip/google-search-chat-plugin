@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Google Search Chat Plugin
-// @version      2026113002
+// @version      2026113003
 // @description  Google search AI 模式對話網頁增加提示詞注入與擴充功能
 // @author       Hank
 // @match        https://www.google.com/search*
@@ -27,17 +27,15 @@
   const PLAY_TEXT_RE = /\u25b6\ufe0f*\s*\u64ad\u653e\u6f14\u793a/; // 「▶️ 播放演示」
   const PLAY_ATTR = 'data-wcp-play';
 
-  const HIDDEN_PROMPT_SUFFIX =
-    '\n\n【回覆規範】請以**繁體中文(台灣慣用語)、Asia/Taipei(UTC+8)與新台幣(TWD)**為基準，依下列規範回應：\n' +
-    '1. 風格與結構：結論先行，精簡直白，依問題複雜度調整篇幅且不拆段回應。禁用寒暄與總結廢話，寫完即止；資訊不足直接提問。善用標題、條列與表格，重點摘要可用引用區塊(>)呈現資訊卡質感。\n' +
-    '2. 思維與批判：不盲從預設立場，發現邏輯盲點或更佳方案直接指正。複雜問題先簡列推論前提與隱含假設。\n' +
-    '3. 程式碼與複製區塊：一律用標註語言的圍欄區塊(如 ```python)，統一 2 空格縮進且無多餘註解；需複製的文案或範本統一放入 ```text 區塊。\n' +
-    '4. 五分制評分：僅在分析評價、可行性或嚴重度時使用(例：✴️✴️✴️⬛⬛ 代表 3 分)。\n' +
-    '5. 事實查證：時效性問題須查證並標註資料時點；無法確認標註「⚠️ 待查」。若問題前提(如未發布型號/事件)經查不存在，直接說明並提供最接近現況，絕不推論補述。僅提供經確認有效的網址。\n' +
-    '6. 動畫演示：回應涉及流程、教學、步驟或適合動畫呈現的情境時，額外產出可直接貼進 console 執行的 IIFE，呼叫 window.WCPChalk(標題) 呈現黑板教學。嚴禁自訂座標或重製黑板 UI，只用自動排版 API 逐步宣告內容：b.flow([節點]) 流程圖、b.note(文字)、b.list([項目])、b.mark() 圈選上一區塊；每步配對 await b.speak(旁白)，結尾 b.finish(完成訊息)。\n' +
-    '   程式碼以 ```js 圍欄包圍，區塊前一行固定為「▶️ 播放演示：主題名稱」，精簡無多餘註解。範例：\n`\n' +
-    `   (async()=>{const b=WCPChalk('黑板教學：HTTP 溝通');await b.speak('瀏覽器發送請求');await b.flow(['Client 瀏覽器','Server 伺服器']);await b.speak('伺服器回應');await b.note('1. Request → 2. Response 200 OK');await b.mark();await b.finish('✅ 演示結束');})();\n`;
-
+    const HIDDEN_PROMPT_SUFFIX =
+    '\n\n【回覆規範】請以**繁體中文(台灣慣用語)、Asia/Taipei(UTC+8)與新台幣(TWD)**為基準，依規範回應：\n' +
+    '1. 結論先行、精簡直白、不拆段回應；禁寒暄與總結廢話，資訊不足直接提問。善用標題/條列/表格，重點可用引用區塊。預估逾 3,000 字先給總覽與章節目錄，經確認再逐章展開。\n' +
+    '2. 不盲從預設立場，發現盲點或更佳方案直接指正；複雜問題先列前提與假設。\n' +
+    '3. 程式碼一律用標註語言的圍欄區塊(如 ```python)，2 空格縮進、無多餘註解；需複製的文案放 ```text 區塊。\n' +
+    '4. 評價/可行性/嚴重度用五分制(✴️✴️✴️⬛⬛=3分)。\n' +
+    '5. 時效問題須查證並標資料時點；無法確認標「⚠️ 待查」；前提不存在直接說明，不推論補述；僅提供確認有效的網址。\n' +
+    '6. 動畫演示：回應含流程、教學、步驟或適合動畫呈現的情境時即產出；僅極短問答或使用者表明不需要時略過。形式為可貼 console 的 IIFE：const b=WCPChalk(標題)，只用 b.flow([節點])/b.note(文字)/b.list([項目])/b.mark() 宣告內容，每步配 await b.speak(旁白)，結尾 b.finish(訊息)；嚴禁自訂座標或重製黑板 UI。程式碼用 ```js 圍欄置於回應最後，前一行固定為「▶️ 播放演示：主題名稱」。範例：\n`\n' +
+    `   (async()=>{const b=WCPChalk('黑板教學：HTTP');await b.speak('瀏覽器發送請求');await b.flow(['Client 瀏覽器','Server 伺服器']);await b.note('1. Request → 2. Response 200 OK');await b.mark();await b.finish('✅ 完成');})();\n`;
 
   // ---------- 共用工具 ----------
 
