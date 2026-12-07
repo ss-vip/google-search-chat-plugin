@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Google Search Chat Plugin
-// @version      2026113003
+// @version      2026120701
 // @description  Google search AI 模式對話網頁增加提示詞注入與擴充功能
 // @author       Hank
 // @match        https://www.google.com/search*
@@ -34,7 +34,7 @@
     '3. 程式碼一律用標註語言的圍欄區塊(如 ```python)，2 空格縮進、無多餘註解；需複製的文案放 ```text 區塊。\n' +
     '4. 評價/可行性/嚴重度用五分制(✴️✴️✴️⬛⬛=3分)。\n' +
     '5. 時效問題須查證並標資料時點；無法確認標「⚠️ 待查」；前提不存在直接說明，不推論補述；僅提供確認有效的網址。\n' +
-    '6. 動畫演示：回應含流程、教學、步驟或適合動畫呈現的情境時即產出；僅極短問答或使用者表明不需要時略過。形式為可貼 console 的 IIFE：const b=WCPChalk(標題)，只用 b.flow([節點])/b.note(文字)/b.list([項目])/b.mark() 宣告內容，每步配 await b.speak(旁白)，結尾 b.finish(訊息)；嚴禁自訂座標或重製黑板 UI。程式碼用 ```js 圍欄置於回應最後，前一行固定為「▶️ 播放演示：主題名稱」。範例：\n`\n' +
+    '6. 動畫演示：僅當回應主體是操作教學(how-to)、原理解說或概念比較時產出；查詢、事實、新聞、搜尋結果型回答或簡短回覆不產出；使用者明確要求演示時一律產出。形式為可貼 console 的 IIFE：const b=WCPChalk(標題)，只用 b.flow([節點])/b.note(文字)/b.list([項目])/b.mark() 宣告內容，每步配 await b.speak(旁白)，結尾 b.finish(訊息)；嚴禁自訂座標或重製黑板 UI。程式碼用 ```js 圍欄置於回應最後，前一行固定為「▶️ 播放演示：主題名稱」。範例：\n`\n' +
     `   (async()=>{const b=WCPChalk('黑板教學：HTTP');await b.speak('瀏覽器發送請求');await b.flow(['Client 瀏覽器','Server 伺服器']);await b.note('1. Request → 2. Response 200 OK');await b.mark();await b.finish('✅ 完成');})();\n`;
 
   // ---------- 共用工具 ----------
@@ -271,9 +271,15 @@
     #wcp-chalk-demo .wcp-close { background: #ef4444; }
   `);
 
+  let activeStop = null; // 目前黑板實例的停止器，重開黑板時先停掉舊流程
+
   function WCPChalk(heading) {
+    if (activeStop) activeStop(); // 停掉舊實例的播放流程
+    activeStop = null;
     document.getElementById('wcp-chalk-demo')?.remove();
     window.speechSynthesis?.cancel();
+    let stopped = false; // 關閉後終止整個播放流程（含後續 speak/draw 迴圈）
+    activeStop = () => { stopped = true; };
 
     const overlay = document.createElement('div');
     overlay.id = 'wcp-chalk-demo';
@@ -318,6 +324,7 @@
     });
     const replayBtn = mkBtn('🔁', '重新播放', '');
     const closeBtn = mkBtn('✕', '關閉', 'wcp-close', () => {
+      stopped = true;
       window.speechSynthesis?.cancel();
       overlay.remove();
     });
@@ -336,11 +343,12 @@
     const ctx = board.getContext('2d');
     ctx.setTransform(S * dpr, 0, 0, S * dpr, ox * dpr, oy * dpr);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const sleep = (ms) => new Promise((r) => setTimeout(r, stopped ? 0 : ms));
 
     const speak = (text) => {
       subtitle.textContent = '🎙️ ' + text;
       return new Promise((resolve) => {
+        if (stopped) return resolve(); // 已關閉：不發聲、不等待
         if (window.__wcpMuted || !('speechSynthesis' in window)) return setTimeout(resolve, Math.max(2000, text.length * 220));
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
